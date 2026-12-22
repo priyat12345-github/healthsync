@@ -188,3 +188,9 @@ $env:PYTHONPATH = "backend"
 .\.venv\Scripts\python -m pytest backend/tests/ -v
 ```
 All 6 test suites execute with 100% pass rate.
+
+## 6. Live Demo links
+
+Patient Portal: https://healthsync-patient.vercel.app
+Doctor Portal: https://healthsync-doctor.vercel.app/login
+Backend API Docs: https://healthsync-backend-ipkh.onrender.com/docs
