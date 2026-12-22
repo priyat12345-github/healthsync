@@ -12,6 +12,7 @@ from app.database import (
     get_conversation_collection
 )
 from app.utils.date_validation import validate_future_date
+from app.services.auth_service import auth_service
 from app.schemas.surgery_care import (
     SurgeryCareCreate,
     SurgeryCareResponse,
@@ -243,7 +244,7 @@ class SurgeryCareService:
             )
 
         patient_id = str(app_doc.get("patientId"))
-        patient = await self.user_col.find_one({"_id": patient_id})
+        patient = await auth_service.find_user_by_id(self.user_col, patient_id)
         patient_name = app_doc.get("patientName") or (patient.get("name") if patient else "Patient")
         patient_email = app_doc.get("patientEmail") or (patient.get("email") if patient else "")
         patient_phone = app_doc.get("patientPhone") or (patient.get("phone") if patient else None)

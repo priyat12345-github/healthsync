@@ -1,5 +1,8 @@
 import logging
+import uuid
 from datetime import datetime, timezone
+from typing import Optional, Dict, Any
+from bson import ObjectId
 from fastapi import HTTPException, status
 from app.database import get_user_collection
 from app.schemas.auth import UserCreate, UserLogin, UserResponse, Token, UserProfileUpdate
@@ -52,6 +55,7 @@ class AuthService:
         now = datetime.now(timezone.utc)
 
         user_doc = {
+            "_id": f"user-{uuid.uuid4().hex}",
             "name": user_in.name.strip(),
             "email": email_clean,
             "password_hash": hashed_password,
@@ -104,9 +108,16 @@ class AuthService:
             user=UserResponse(**user_data)
         )
 
+    async def find_user_by_id(self, col, user_id: str) -> Optional[Dict[str, Any]]:
+        """Look up a user document by string _id or MongoDB ObjectId."""
+        user = await col.find_one({"_id": user_id})
+        if not user and isinstance(user_id, str) and ObjectId.is_valid(user_id):
+            user = await col.find_one({"_id": ObjectId(user_id)})
+        return user
+
     async def get_current_user_profile(self, user_id: str) -> UserResponse:
         col = self.collection
-        user = await col.find_one({"_id": user_id})
+        user = await self.find_user_by_id(col, user_id)
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -116,6 +127,13 @@ class AuthService:
 
     async def update_user_profile(self, user_id: str, updates: UserProfileUpdate) -> UserResponse:
         col = self.collection
+        user = await self.find_user_by_id(col, user_id)
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User profile not found."
+            )
+
         set_data = {}
         if updates.name is not None:
             set_data["name"] = updates.name.strip()
@@ -127,7 +145,7 @@ class AuthService:
             set_data["phone"] = updates.phone.strip()
 
         if set_data:
-            await col.update_one({"_id": user_id}, {"$set": set_data})
+            await col.update_one({"_id": user["_id"]}, {"$set": set_data})
 
         return await self.get_current_user_profile(user_id)
 

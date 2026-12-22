@@ -8,6 +8,7 @@ logger = logging.getLogger("healthsync.appointments")
 from app.database import get_appointment_collection, get_user_collection, get_doctor_collection
 from app.services.doctor_service import doctor_service
 from app.services.hospital_service import hospital_service
+from app.services.auth_service import auth_service
 from app.utils.date_validation import validate_future_date
 from app.schemas.appointment import (
     AppointmentCreate,
@@ -76,8 +77,8 @@ class AppointmentService:
         user_col = get_user_collection()
         doc_col = get_doctor_collection()
 
-        # 1. Fetch authenticated patient details
-        patient = await user_col.find_one({"_id": user_id})
+        # 1. Fetch authenticated patient details (supports both string _id and ObjectId)
+        patient = await auth_service.find_user_by_id(user_col, user_id)
         patient_name = (patient.get("name") or patient.get("full_name") or "Patient") if patient else "Patient"
         patient_email = patient.get("email", "") if patient else ""
         patient_phone = patient.get("phone", "") if patient else ""
